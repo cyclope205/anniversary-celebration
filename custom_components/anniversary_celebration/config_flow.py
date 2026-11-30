@@ -126,14 +126,38 @@ def _validate_person_input(user_input: dict[str, Any]) -> dict[str, str]:
 
 
 def _notify_targets(hass) -> list[dict[str, str]]:
-    """Build the list of selectable notify targets."""
+    """Build the list of selectable notify targets.
+
+    Covers both the legacy notify.* services (still used by mobile_app,
+    Alexa Media, ...) and the newer notify domain entities. Several
+    integrations (e.g. Telegram bot) migrated to exposing a notify
+    entity per recipient, used with the notify.send_message action,
+    and no longer register a notify.<platform> service at all - without
+    this second pass they would be invisible here even when fully
+    configured.
+    """
     options = []
+    seen = set()
     try:
         services = hass.services.async_services().get("notify", {})
     except Exception:  # pragma: no cover - defensive
         services = {}
     for service in sorted(services):
-        options.append({"value": f"notify.{service}", "label": f"notify.{service}"})
+        value = f"notify.{service}"
+        options.append({"value": value, "label": value})
+        seen.add(value)
+
+    try:
+        notify_states = hass.states.async_all("notify")
+    except Exception:  # pragma: no cover - defensive
+        notify_states = []
+    for state in sorted(notify_states, key=lambda s: s.entity_id):
+        if state.entity_id in seen:
+            continue
+        label = state.name or state.entity_id
+        options.append({"value": state.entity_id, "label": f"{label} ({state.entity_id})"})
+        seen.add(state.entity_id)
+
     return options
 
 
