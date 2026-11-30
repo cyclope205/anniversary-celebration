@@ -357,7 +357,8 @@ async def _async_send_notification(
         _LOGGER.error("Anniversary Celebration: échec persistent_notification : %s", err)
 
     _LOGGER.info(
-        "Anniversary Celebration: notification envoyée pour %s (cibles=%s, toutes_ok=%s, persistante=%s)",
+        "Anniversary Celebration: notification envoyée pour %s "
+        "(cibles=%s, toutes_ok=%s, persistante=%s)",
         full_name,
         "oui" if targets else "non",
         "oui" if mobile_fully_ok else "non",

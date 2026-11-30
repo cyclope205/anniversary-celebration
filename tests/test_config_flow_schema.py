@@ -53,4 +53,4 @@ def test_fixed_tts_field_still_rejects_garbage():
   or non-entity value should still be rejected."""
   with pytest.raises(vol.Invalid):
     _fixed_tts_field()("not-an-entity-id")
-    
+

@@ -5,7 +5,6 @@ import uuid
 from typing import Any
 
 import voluptuous as vol
-
 from homeassistant import config_entries
 from homeassistant.core import callback
 from homeassistant.helpers import selector
@@ -13,11 +12,11 @@ from homeassistant.helpers import selector
 from .const import (
     CONF_ANNOUNCE_BIRTHDAY,
     CONF_ANNOUNCE_DEATH,
-    CONF_ANNOUNCE_VOLUME,
     CONF_ANNOUNCE_SOUVENIR,
     CONF_ANNOUNCE_TARGETS,
     CONF_ANNOUNCE_TIME,
     CONF_ANNOUNCE_TTS_ENTITY,
+    CONF_ANNOUNCE_VOLUME,
     CONF_BIRTH_DATE,
     CONF_DEATH_DATE,
     CONF_DEFAULT_ANNOUNCE_BIRTHDAY,
@@ -547,7 +546,9 @@ class AnniversaryCelebrationOptionsFlow(config_entries.OptionsFlow):
                                 options=[
                                     {
                                         "value": p[CONF_PERSON_ID],
-                                        "label": f"{p[CONF_FIRST_NAME]} {p.get(CONF_LAST_NAME, '')}".strip(),
+                                        "label": (
+                        f"{p[CONF_FIRST_NAME]} {p.get(CONF_LAST_NAME, '')}"
+                    ).strip(),
                                     }
                                     for p in people
                                 ],
@@ -602,7 +603,9 @@ class AnniversaryCelebrationOptionsFlow(config_entries.OptionsFlow):
                             options=[
                                 {
                                     "value": p[CONF_PERSON_ID],
-                                    "label": f"{p[CONF_FIRST_NAME]} {p.get(CONF_LAST_NAME, '')}".strip(),
+                                    "label": (
+                        f"{p[CONF_FIRST_NAME]} {p.get(CONF_LAST_NAME, '')}"
+                    ).strip(),
                                 }
                                 for p in people
                             ],

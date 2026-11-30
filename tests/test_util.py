@@ -4,6 +4,7 @@ These functions are the reliability-critical core of the integration:
 they decide, every minute, whether "today" is someone's anniversary.
 A bug here would mean a missed or duplicated notification.
 """
+
 from __future__ import annotations
 
 from datetime import date
@@ -134,23 +135,22 @@ def test_age_at_next_anniversary_on_the_day_equals_current_age(util):
 
 
 def test_normalize_notify_times_removes_duplicate_minutes(util):
-    assert util.normalize_notify_times(
-        {"notify_times": ["08:30:00", "08:30", "18:00"]}
-    ) == ["08:30:00", "18:00"]
+    assert util.normalize_notify_times({"notify_times": ["08:30:00", "08:30", "18:00"]}) == [
+        "08:30:00",
+        "18:00",
+    ]
 
 
 def test_normalize_notify_times_reads_legacy_fields_and_deduplicates(util):
-    assert util.normalize_notify_times(
-        {"notify_time": "09:00:00", "notify_time_2": "09:00"}
-    ) == ["09:00:00"]
+    assert util.normalize_notify_times({"notify_time": "09:00:00", "notify_time_2": "09:00"}) == [
+        "09:00:00"
+    ]
 
 
 def test_due_slots_returns_only_distinct_due_times(util):
     birth = date(1980, 11, 12)
     today = date(2026, 11, 12)
-    times = util.normalize_notify_times(
-        {"notify_times": ["08:30:00", "08:30", "18:00"]}
-    )
+    times = util.normalize_notify_times({"notify_times": ["08:30:00", "08:30", "18:00"]})
     assert util.due_slots(birth, today, 9, 0, times, {}) == [0]
 
 
@@ -161,9 +161,7 @@ def test_due_slots_tracks_each_time_independently(util):
     # Keyed by the time value itself, not the list index - see
     # due_slots()'s docstring (this is what the reordering regression
     # test below exercises directly).
-    assert util.due_slots(
-        birth, today, 19, 0, times, {"08:30:00": "2026-11-12"}
-    ) == [1]
+    assert util.due_slots(birth, today, 19, 0, times, {"08:30:00": "2026-11-12"}) == [1]
 
 
 def test_due_slots_survives_reordering_within_the_same_day(util):
@@ -222,23 +220,31 @@ def test_merge_notify_targets_handles_empty_person_targets(util):
 
 def test_announcement_message_birthday_alive(util):
     person = {"first_name": "Jean", "last_name": "Dupont", "status": "alive"}
-    message = util.announcement_message(person, "anniversary", date(1980, 11, 12), date(2026, 11, 12))
+    message = util.announcement_message(
+        person, "anniversary", date(1980, 11, 12), date(2026, 11, 12)
+    )
     assert message == "Jean Dupont a 46 ans aujourd'hui !"
 
 
 def test_announcement_message_souvenir_deceased(util):
     person = {"first_name": "Jean", "last_name": "Dupont", "status": "deceased"}
-    message = util.announcement_message(person, "anniversary", date(1980, 11, 12), date(2026, 11, 12))
+    message = util.announcement_message(
+        person, "anniversary", date(1980, 11, 12), date(2026, 11, 12)
+    )
     assert message == "Jean Dupont aurait eu 46 ans aujourd'hui."
 
 
 def test_announcement_message_death_anniversary(util):
     person = {"first_name": "Jean", "last_name": "Dupont", "status": "deceased"}
     message = util.announcement_message(person, "death", date(2020, 11, 12), date(2026, 11, 12))
-    assert message == "Aujourd'hui est l'anniversaire du décès de Jean Dupont, décédé(e) depuis 6 ans."
+    assert message == (
+        "Aujourd'hui est l'anniversaire du décès de Jean Dupont, décédé(e) depuis 6 ans."
+    )
 
 
 def test_announcement_message_strips_missing_last_name(util):
     person = {"first_name": "Jean", "status": "alive"}
-    message = util.announcement_message(person, "anniversary", date(1980, 11, 12), date(2026, 11, 12))
+    message = util.announcement_message(
+        person, "anniversary", date(1980, 11, 12), date(2026, 11, 12)
+    )
     assert message == "Jean a 46 ans aujourd'hui !"
