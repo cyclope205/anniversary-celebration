@@ -16,10 +16,12 @@ jobs:
       - name: Install tools
         run: pip install ruff mypy
       - name: Ruff check
-        run: ruff check . || true
+        run: ruff check .
       - name: Ruff format check
-        run: ruff format --check . || true
+        run: ruff format --check .
       - name: Compile check (syntax/indentation)
         run: python -m compileall -q custom_components
       - name: Mypy (informatif, non bloquant)
         run: mypy custom_components || true
+      - name: Verification syntaxe JS (carte)
+        run: node --check custom_components/anniversary_celebration/www/anniversary-celebration-card.js
