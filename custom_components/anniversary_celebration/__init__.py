@@ -466,7 +466,17 @@ async def _async_restore_volume(hass, player: str, previous_volume: float, messa
     """
     words = max(1, len(message.split()))
     delay = min(30.0, max(2.5, words / 2.5 + 1.5))
-    await asyncio.sleep(delay)
+    try:
+        await asyncio.sleep(delay)
+    except asyncio.CancelledError:
+        # If this task is ever cancelled mid-wait (e.g. Home Assistant
+        # shutting down), it must not leave this player's pending/
+        # baseline bookkeeping stuck - that would silently poison every
+        # later announce on this player (see the bug fixed 2026-12-01
+        # in _async_speak's baseline capture).
+        hass.data.setdefault(_VOLUME_PENDING_KEY, {}).pop(player, None)
+        hass.data.setdefault(_VOLUME_BASELINE_KEY, {}).pop(player, None)
+        raise
 
     pending = hass.data.setdefault(_VOLUME_PENDING_KEY, {})
     remaining = pending.get(player, 1) - 1
@@ -526,10 +536,24 @@ async def _async_speak(
             # _async_restore_volume for the matching half of this.
             baseline = hass.data.setdefault(_VOLUME_BASELINE_KEY, {})
             pending = hass.data.setdefault(_VOLUME_PENDING_KEY, {})
-            if player not in baseline:
+            # Only trust an existing baseline entry while a restore for
+            # this player is genuinely still in flight (pending > 0).
+            # Bug fixed 2026-12-01: this used to be "if player not in
+            # baseline", which treated ANY leftover entry as still
+            # valid - including one that was never cleaned up because
+            # its matching restore never completed (e.g. an overlapping
+            # config-entry reload). That stale value (confirmed live:
+            # echo_salon stuck re-reading an old 0.5 instead of its real
+            # 0.2) then silently poisoned every later announce on that
+            # player, forever, since nothing else ever cleared it.
+            # Re-reading the live volume whenever nothing is actually
+            # pending is always safe and self-heals any such leftover.
+            if pending.get(player, 0) == 0:
                 state = hass.states.get(player)
                 if state is not None:
                     baseline[player] = state.attributes.get("volume_level")
+                else:
+                    baseline.pop(player, None)
             previous_volume = baseline.get(player)
             if previous_volume is not None:
                 pending[player] = pending.get(player, 0) + 1
