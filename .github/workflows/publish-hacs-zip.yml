@@ -89,19 +89,3 @@ jobs:
 
           gh release upload "$tag" "$zip_path" --clobber
           echo "Attached anniversary_celebration.zip to $tag"
-
-          # The initial ZIP backfill was only a test. Remove those assets from
-          # older tags: their tagged hacs.json files do not enable zip_release.
-          if [[ "$EVENT_NAME" == "push" ]]; then
-            mapfile -t old_tags < <(
-              gh api --paginate "repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
-                --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name'
-            )
-            for old_tag in "${old_tags[@]}"; do
-              [[ "$old_tag" == "$tag" ]] && continue
-              if gh release view "$old_tag" --json assets --jq '.assets[].name' | grep -Fxq 'anniversary_celebration.zip'; then
-                gh release delete-asset "$old_tag" anniversary_celebration.zip --yes
-                echo "Removed unused ZIP asset from $old_tag"
-              fi
-            done
-          fi
