@@ -277,16 +277,35 @@ async def _async_check_and_notify(hass: HomeAssistant, entry: ConfigEntry) -> No
                 birth, today, now.hour, now.minute, notify_times, person_notified
             )
             if due:
-                # Dedup fix (2026-12-01): only ever send the FIRST due
-                # slot today. Sending every due slot used to produce two
-                # (or more) identical "Joyeux anniversaire"/"En mémoire"
-                # persistent notifications back to back whenever more
-                # than one notify_time was configured and both became due
-                # in the same check (e.g. after a delayed first run of
-                # the day) - confirmed live on 2026-12-01 for Betty and
-                # Gwladis. On success, every configured notify_time is
-                # marked sent today so a later slot never re-fires the
-                # same generic message again.
+                # Only the first due slot of THIS check is processed (a
+                # second slot that is also already due in the same pass
+                # waits for the next per-minute check, a few seconds to a
+                # minute later, instead of firing back-to-back in the
+                # same run - this is what the 2026-12-01 dedup fix for
+                # Betty/Gwladis was really about: a delayed startup catch-up
+                # making two configured times become due in the exact same
+                # check). On success, ONLY this specific slot_key is marked
+                # sent today (fixed 2026-12-03 - see the regression note
+                # below), so a person with several configured notify_times
+                # (e.g. 00:00 and 12:00) genuinely gets a written
+                # notification at EACH configured time, as requested -
+                # confirmed by Frédéric: configuring two times is pointless
+                # if only the first one is ever honored.
+                #
+                # REGRESSION FIXED (2026-12-03): this used to mark EVERY
+                # configured notify_time as sent as soon as any one of them
+                # succeeded ("for t in notify_times: person_notified[t] =
+                # today_iso"), on the theory that the generic birthday text
+                # is identical regardless of which time triggered it. That
+                # silently made every notify_time after the first one a
+                # dead letter - confirmed live: Daniel Magon's 00:00 and
+                # 12:00 slots both configured, but only 00:00 ever actually
+                # notified. Marking only slot_key here restores the
+                # original multi-time behavior while keeping the same-slot
+                # dedup (via person_mobile_sent, per target, inside
+                # _async_send_notification) and the same-pass dedup (via
+                # only ever reading due[0] above) that the 2026-12-01 fix
+                # was actually meant to provide.
                 slot_index = due[0]
                 # Tracked by the time VALUE, not the list index - see
                 # due_slots()'s docstring in util.py: an index would
@@ -305,11 +324,10 @@ async def _async_check_and_notify(hass: HomeAssistant, entry: ConfigEntry) -> No
                     mobile_sent_today[person_id] = person_mobile_sent
                     changed = True
                 if persisted and mobile_fully_ok:
-                    for t in notify_times:
-                        person_notified[t] = today_iso
+                    person_notified[slot_key] = today_iso
                     notified[person_id] = person_notified
                     changed = True
-                # else: leave every slot unmarked so the next per-minute
+                # else: leave this slot unmarked so the next per-minute
                 # check retries - either persistent_notification is still
                 # failing, or at least one configured target hasn't
                 # succeeded yet (see _async_send_notification). A target
@@ -338,6 +356,10 @@ async def _async_check_and_notify(hass: HomeAssistant, entry: ConfigEntry) -> No
                     death_date, today, now.hour, now.minute, notify_times, death_notified
                 )
                 if due_death:
+                    # Same fix as the birthday block above (2026-12-03):
+                    # mark only this slot_key, not every configured
+                    # notify_time, so a deceased person with several
+                    # configured times also gets notified at each one.
                     slot_index = due_death[0]
                     slot_key = notify_times[slot_index]
                     death_mobile_sent = mobile_sent_today.get(death_key, {})
@@ -349,8 +371,7 @@ async def _async_check_and_notify(hass: HomeAssistant, entry: ConfigEntry) -> No
                         mobile_sent_today[death_key] = death_mobile_sent
                         changed = True
                     if persisted and mobile_fully_ok:
-                        for t in notify_times:
-                            death_notified[t] = today_iso
+                        death_notified[slot_key] = today_iso
                         notified[death_key] = death_notified
                         changed = True
 
@@ -557,18 +578,32 @@ async def _async_speak(
             previous_volume = baseline.get(player)
             if previous_volume is not None:
                 pending[player] = pending.get(player, 0) + 1
-            try:
-                await hass.services.async_call(
-                    "media_player",
-                    "volume_set",
-                    {"volume_level": volume},
-                    target={"entity_id": player},
-                )
-            except Exception as err:  # noqa: BLE001
-                _LOGGER.error(
-                    "Anniversary Celebration: échec du réglage du volume pour %s : %s",
+                try:
+                    await hass.services.async_call(
+                        "media_player",
+                        "volume_set",
+                        {"volume_level": volume},
+                        target={"entity_id": player},
+                    )
+                except Exception as err:  # noqa: BLE001
+                    _LOGGER.error(
+                        "Anniversary Celebration: échec du réglage du volume pour %s : %s",
+                        player,
+                        err,
+                    )
+            else:
+                # Pas de volume d'origine connu (ex: volume_level pas encore
+                # republié par Alexa Media Player après un redémarrage -
+                # confirmé en direct le 2026-12-01 : ça peut prendre plus de
+                # 12 minutes selon l'enceinte, un rafraîchissement forcé ne
+                # change rien). Monter le volume sans pouvoir le redescendre
+                # ensuite le laisserait bloqué au volume d'annonce
+                # indéfiniment - on préfère ne pas y toucher et parler au
+                # volume actuel de l'enceinte, quel qu'il soit.
+                _LOGGER.warning(
+                    "Anniversary Celebration: volume d'origine inconnu pour %s, "
+                    "annonce faite sans changer le volume",
                     player,
-                    err,
                 )
         alexa_slug = _alexa_notify_slug(hass, player)
         try:
