@@ -1,4 +1,5 @@
 """Constants for Anniversary Celebration."""
+
 from __future__ import annotations
 
 DOMAIN = "anniversary_celebration"

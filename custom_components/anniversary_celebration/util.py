@@ -1,4 +1,5 @@
 """Date helpers for Anniversary Celebration."""
+
 from __future__ import annotations
 
 from datetime import date, datetime
@@ -249,9 +250,7 @@ def due_slots(
     return due
 
 
-def merge_notify_targets(
-    person_targets: list[str], default_targets: list[str] | None
-) -> list[str]:
+def merge_notify_targets(person_targets: list[str], default_targets: list[str] | None) -> list[str]:
     """Union of a person's own notify.* targets and the integration-level
     defaults (CONF_DEFAULT_NOTIFY_TARGETS), deduplicated while preserving
     order, so a target listed in both is only ever called once.

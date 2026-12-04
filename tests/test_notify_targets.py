@@ -9,6 +9,7 @@ hass.services.async_services()["notify"], so such a target was invisible
 in the picker even when fully configured on the user's instance - this
 was reported on the community forum for Telegram specifically.
 """
+
 from __future__ import annotations
 
 from unittest.mock import MagicMock

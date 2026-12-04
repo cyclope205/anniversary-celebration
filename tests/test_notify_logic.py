@@ -7,6 +7,7 @@ how many times per day it is called, and regardless of HA restarts in
 between calls (simulated here by simply calling it again with the same
 persisted "last_notified_iso" value).
 """
+
 from __future__ import annotations
 
 from datetime import date

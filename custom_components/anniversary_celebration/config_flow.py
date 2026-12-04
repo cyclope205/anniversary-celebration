@@ -1,4 +1,5 @@
 """Config and options flow for Anniversary Celebration."""
+
 from __future__ import annotations
 
 import uuid
@@ -85,9 +86,7 @@ def _validate_person_input(user_input: dict[str, Any]) -> dict[str, str]:
         # are treated as duplicates too.
         if CONF_NOTIFY_TIME_2 not in errors:
             primary = (user_input.get(CONF_NOTIFY_TIME) or DEFAULT_NOTIFY_TIME).strip()
-            normalized = normalize_notify_times(
-                {CONF_NOTIFY_TIMES: [primary, time_2]}
-            )
+            normalized = normalize_notify_times({CONF_NOTIFY_TIMES: [primary, time_2]})
             if len(normalized) < 2:
                 errors[CONF_NOTIFY_TIME_2] = "invalid_time"
 
@@ -214,20 +213,14 @@ def _person_schema(hass, defaults: dict[str, Any] | None = None) -> vol.Schema:
     default_time_2 = default_times[1] if len(default_times) > 1 else ""
     return vol.Schema(
         {
-            vol.Required(
-                CONF_FIRST_NAME, default=defaults.get(CONF_FIRST_NAME, "")
-            ): str,
-            vol.Optional(
-                CONF_LAST_NAME, default=defaults.get(CONF_LAST_NAME, "")
-            ): str,
+            vol.Required(CONF_FIRST_NAME, default=defaults.get(CONF_FIRST_NAME, "")): str,
+            vol.Optional(CONF_LAST_NAME, default=defaults.get(CONF_LAST_NAME, "")): str,
             # Typed text, not selector.DateSelector(): its calendar widget has
             # no quick year jump, so reaching an old birth date (e.g. 1949)
             # means clicking "previous month" dozens of times. Typing the
             # date (ISO or day/month/year) is validated and normalized in
             # async_step_add_person / async_step_edit_person below.
-            vol.Required(
-                CONF_BIRTH_DATE, default=defaults.get(CONF_BIRTH_DATE, "")
-            ): str,
+            vol.Required(CONF_BIRTH_DATE, default=defaults.get(CONF_BIRTH_DATE, "")): str,
             vol.Required(
                 CONF_STATUS, default=defaults.get(CONF_STATUS, STATUS_ALIVE)
             ): selector.SelectSelector(
@@ -266,9 +259,7 @@ def _person_schema(hass, defaults: dict[str, Any] | None = None) -> vol.Schema:
             # _validate_person_input for the "not before birth date" check.
             # Independent from the birthday "souvenir" reminder: triggers
             # its own yearly death-anniversary notification.
-            vol.Optional(
-                CONF_DEATH_DATE, default=defaults.get(CONF_DEATH_DATE, "")
-            ): str,
+            vol.Optional(CONF_DEATH_DATE, default=defaults.get(CONF_DEATH_DATE, "")): str,
             # Spoken announcement (TTS), entirely separate from the written
             # notify_targets above: its own media_player targets, its own
             # TTS entity, its own time, and its own three opt-in toggles
@@ -285,16 +276,12 @@ def _person_schema(hass, defaults: dict[str, Any] | None = None) -> vol.Schema:
                 default=defaults.get(CONF_ANNOUNCE_TTS_ENTITY, ""),
             ): vol.Any(
                 "",
-                selector.EntitySelector(
-                    selector.EntitySelectorConfig(domain="tts")
-                ),
+                selector.EntitySelector(selector.EntitySelectorConfig(domain="tts")),
             ),
             # Plain str like CONF_NOTIFY_TIME_2 above, for the same reason:
             # must stay optional. An empty value here simply means the
             # spoken announcement never fires, regardless of the toggles.
-            vol.Optional(
-                CONF_ANNOUNCE_TIME, default=defaults.get(CONF_ANNOUNCE_TIME, "")
-            ): str,
+            vol.Optional(CONF_ANNOUNCE_TIME, default=defaults.get(CONF_ANNOUNCE_TIME, "")): str,
             vol.Optional(
                 CONF_ANNOUNCE_BIRTHDAY,
                 default=defaults.get(CONF_ANNOUNCE_BIRTHDAY, False),
@@ -322,9 +309,7 @@ def _person_schema(hass, defaults: dict[str, Any] | None = None) -> vol.Schema:
     )
 
 
-class AnniversaryCelebrationConfigFlow(
-    config_entries.ConfigFlow, domain=DOMAIN
-):
+class AnniversaryCelebrationConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Handle the (single instance) initial setup."""
 
     VERSION = 1
@@ -383,16 +368,12 @@ class AnniversaryCelebrationOptionsFlow(config_entries.OptionsFlow):
         menu_options += ["default_announce"]
         return self.async_show_menu(step_id="init", menu_options=menu_options)
 
-    async def async_step_default_targets(
-        self, user_input: dict[str, Any] | None = None
-    ):
+    async def async_step_default_targets(self, user_input: dict[str, Any] | None = None):
         """Integration-level notify.* targets added to every notification,
         on top of each person's own notify_targets (see __init__.py's
         _async_send_notification, which unions the two lists)."""
         if user_input is not None:
-            return self._save_default_targets(
-                list(user_input.get(CONF_DEFAULT_NOTIFY_TARGETS, []))
-            )
+            return self._save_default_targets(list(user_input.get(CONF_DEFAULT_NOTIFY_TARGETS, [])))
         current = self.config_entry.options.get(CONF_DEFAULT_NOTIFY_TARGETS, [])
         return self.async_show_form(
             step_id="default_targets",
@@ -419,24 +400,18 @@ class AnniversaryCelebrationOptionsFlow(config_entries.OptionsFlow):
         options[CONF_DEFAULT_ANNOUNCE_TTS_ENTITY] = (
             values.get(CONF_DEFAULT_ANNOUNCE_TTS_ENTITY) or ""
         ).strip()
-        options[CONF_DEFAULT_ANNOUNCE_TIME] = (
-            values.get(CONF_DEFAULT_ANNOUNCE_TIME) or ""
-        ).strip()
+        options[CONF_DEFAULT_ANNOUNCE_TIME] = (values.get(CONF_DEFAULT_ANNOUNCE_TIME) or "").strip()
         options[CONF_DEFAULT_ANNOUNCE_BIRTHDAY] = bool(
             values.get(CONF_DEFAULT_ANNOUNCE_BIRTHDAY, False)
         )
         options[CONF_DEFAULT_ANNOUNCE_SOUVENIR] = bool(
             values.get(CONF_DEFAULT_ANNOUNCE_SOUVENIR, False)
         )
-        options[CONF_DEFAULT_ANNOUNCE_DEATH] = bool(
-            values.get(CONF_DEFAULT_ANNOUNCE_DEATH, False)
-        )
+        options[CONF_DEFAULT_ANNOUNCE_DEATH] = bool(values.get(CONF_DEFAULT_ANNOUNCE_DEATH, False))
         options[CONF_DEFAULT_ANNOUNCE_VOLUME] = values.get(CONF_DEFAULT_ANNOUNCE_VOLUME)
         return self.async_create_entry(title="", data=options)
 
-    async def async_step_default_announce(
-        self, user_input: dict[str, Any] | None = None
-    ):
+    async def async_step_default_announce(self, user_input: dict[str, Any] | None = None):
         """Integration-level default spoken announcement: its own
         media_player targets, TTS entity, time and three opt-in toggles,
         fired as an independent broadcast in __init__.py's
@@ -468,18 +443,14 @@ class AnniversaryCelebrationOptionsFlow(config_entries.OptionsFlow):
                         CONF_DEFAULT_ANNOUNCE_TARGETS,
                         default=current.get(CONF_DEFAULT_ANNOUNCE_TARGETS, []),
                     ): selector.EntitySelector(
-                        selector.EntitySelectorConfig(
-                            domain="media_player", multiple=True
-                        )
+                        selector.EntitySelectorConfig(domain="media_player", multiple=True)
                     ),
                     vol.Optional(
                         CONF_DEFAULT_ANNOUNCE_TTS_ENTITY,
                         default=current.get(CONF_DEFAULT_ANNOUNCE_TTS_ENTITY, ""),
                     ): vol.Any(
-                "",
-                selector.EntitySelector(
-                    selector.EntitySelectorConfig(domain="tts")
-                ),
+                        "",
+                        selector.EntitySelector(selector.EntitySelectorConfig(domain="tts")),
                     ),
                     vol.Optional(
                         CONF_DEFAULT_ANNOUNCE_TIME,
@@ -510,8 +481,9 @@ class AnniversaryCelebrationOptionsFlow(config_entries.OptionsFlow):
                     ),
                 }
             ),
-                errors=errors,
+            errors=errors,
         )
+
     async def async_step_add_person(self, user_input: dict[str, Any] | None = None):
         errors: dict[str, str] = {}
         if user_input is not None:
@@ -547,8 +519,8 @@ class AnniversaryCelebrationOptionsFlow(config_entries.OptionsFlow):
                                     {
                                         "value": p[CONF_PERSON_ID],
                                         "label": (
-                        f"{p[CONF_FIRST_NAME]} {p.get(CONF_LAST_NAME, '')}"
-                    ).strip(),
+                                            f"{p[CONF_FIRST_NAME]} {p.get(CONF_LAST_NAME, '')}"
+                                        ).strip(),
                                     }
                                     for p in people
                                 ],
@@ -559,9 +531,7 @@ class AnniversaryCelebrationOptionsFlow(config_entries.OptionsFlow):
                 ),
             )
 
-        current = next(
-            (p for p in people if p[CONF_PERSON_ID] == self._selected_id), None
-        )
+        current = next((p for p in people if p[CONF_PERSON_ID] == self._selected_id), None)
         if current is None:
             self._selected_id = None
             return await self.async_step_init()
@@ -575,8 +545,7 @@ class AnniversaryCelebrationOptionsFlow(config_entries.OptionsFlow):
                     **_collect_person_fields(user_input),
                 }
                 new_people = [
-                    updated if p[CONF_PERSON_ID] == self._selected_id else p
-                    for p in people
+                    updated if p[CONF_PERSON_ID] == self._selected_id else p for p in people
                 ]
                 return self._save(new_people)
             current = user_input
@@ -590,9 +559,7 @@ class AnniversaryCelebrationOptionsFlow(config_entries.OptionsFlow):
     async def async_step_remove_person(self, user_input: dict[str, Any] | None = None):
         people = self._people
         if user_input is not None:
-            new_people = [
-                p for p in people if p[CONF_PERSON_ID] != user_input["person"]
-            ]
+            new_people = [p for p in people if p[CONF_PERSON_ID] != user_input["person"]]
             return self._save(new_people)
         return self.async_show_form(
             step_id="remove_person",
@@ -604,8 +571,8 @@ class AnniversaryCelebrationOptionsFlow(config_entries.OptionsFlow):
                                 {
                                     "value": p[CONF_PERSON_ID],
                                     "label": (
-                        f"{p[CONF_FIRST_NAME]} {p.get(CONF_LAST_NAME, '')}"
-                    ).strip(),
+                                        f"{p[CONF_FIRST_NAME]} {p.get(CONF_LAST_NAME, '')}"
+                                    ).strip(),
                                 }
                                 for p in people
                             ],

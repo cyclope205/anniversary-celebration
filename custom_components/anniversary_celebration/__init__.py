@@ -4,6 +4,7 @@ Tracks birthdays (living and deceased) and sends a notification on the day,
 with a persisted "already notified" record so a restart never causes a
 duplicate, and a per-minute recheck so a restart never causes a miss either.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -12,23 +13,23 @@ from pathlib import Path
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers.storage import Store
-from homeassistant.helpers import entity_registry as er
 from homeassistant.loader import async_get_integration
 from homeassistant.util import dt as dt_util
 
 from .const import (
     CARD_FILENAME,
-    CARD_URL_PATH, PLATFORMS,
+    CARD_URL_PATH,
     CONF_ANNOUNCE_BIRTHDAY,
     CONF_ANNOUNCE_DEATH,
-    CONF_ANNOUNCE_VOLUME,
     CONF_ANNOUNCE_SOUVENIR,
     CONF_ANNOUNCE_TARGETS,
     CONF_ANNOUNCE_TIME,
     CONF_ANNOUNCE_TTS_ENTITY,
+    CONF_ANNOUNCE_VOLUME,
     CONF_BIRTH_DATE,
     CONF_DEATH_DATE,
     CONF_DEFAULT_ANNOUNCE_BIRTHDAY,
@@ -36,8 +37,11 @@ from .const import (
     CONF_DEFAULT_ANNOUNCE_SOUVENIR,
     CONF_DEFAULT_ANNOUNCE_TARGETS,
     CONF_DEFAULT_ANNOUNCE_TIME,
-    CONF_DEFAULT_ANNOUNCE_TTS_ENTITY, CONF_DEFAULT_NOTIFY_TARGETS, CONF_FIRST_NAME, CONF_LAST_NAME,
+    CONF_DEFAULT_ANNOUNCE_TTS_ENTITY,
     CONF_DEFAULT_ANNOUNCE_VOLUME,
+    CONF_DEFAULT_NOTIFY_TARGETS,
+    CONF_FIRST_NAME,
+    CONF_LAST_NAME,
     CONF_PEOPLE,
     CONF_PERSON_ID,
     CONF_STATUS,
@@ -45,6 +49,7 @@ from .const import (
     NOTIFIED_KEY_DEATH_SUFFIX,
     NOTIFIED_KEY_DEFAULT_ANNOUNCE_DEATH_SUFFIX,
     NOTIFIED_KEY_DEFAULT_ANNOUNCE_SUFFIX,
+    PLATFORMS,
     SIGNAL_PEOPLE_UPDATED,
     STATUS_ALIVE,
     STATUS_DECEASED,
@@ -191,9 +196,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # Re-check every minute: cheap (pure date/time math) and guarantees that
     # a HA restart can never cause a birthday notification to be skipped —
     # the very next tick after startup re-evaluates everything from scratch.
-    entry.async_on_unload(
-        async_track_time_change(hass, _check, second=0)
-    )
+    entry.async_on_unload(async_track_time_change(hass, _check, second=0))
 
     # Also run once immediately so a restart catches up within seconds
     # instead of waiting up to a minute.
@@ -251,7 +254,9 @@ async def _async_check_and_notify(hass: HomeAssistant, entry: ConfigEntry) -> No
         changed = False
 
         default_targets = [t for t in entry.options.get(CONF_DEFAULT_NOTIFY_TARGETS, []) if t]
-        default_announce_targets = [t for t in entry.options.get(CONF_DEFAULT_ANNOUNCE_TARGETS, []) if t]
+        default_announce_targets = [
+            t for t in entry.options.get(CONF_DEFAULT_ANNOUNCE_TARGETS, []) if t
+        ]
         default_announce_tts = (entry.options.get(CONF_DEFAULT_ANNOUNCE_TTS_ENTITY) or "").strip()
         default_announce_time = (entry.options.get(CONF_DEFAULT_ANNOUNCE_TIME) or "").strip()
         default_announce_birthday = bool(entry.options.get(CONF_DEFAULT_ANNOUNCE_BIRTHDAY, False))
@@ -273,9 +278,7 @@ async def _async_check_and_notify(hass: HomeAssistant, entry: ConfigEntry) -> No
             # as before; now also receives the integration-level default
             # notify targets, unioned in _async_send_notification). ---
             person_notified = notified.get(person_id, {})
-            due = due_slots(
-                birth, today, now.hour, now.minute, notify_times, person_notified
-            )
+            due = due_slots(birth, today, now.hour, now.minute, notify_times, person_notified)
             if due:
                 # Only the first due slot of THIS check is processed (a
                 # second slot that is also already due in the same pass
@@ -314,8 +317,14 @@ async def _async_check_and_notify(hass: HomeAssistant, entry: ConfigEntry) -> No
                 slot_key = notify_times[slot_index]
                 person_mobile_sent = mobile_sent_today.get(person_id, {})
                 persisted, mobile_changed, mobile_fully_ok = await _async_send_notification(
-                    hass, person, birth, today, slot_key, person_mobile_sent,
-                    kind="birthday", default_targets=default_targets,
+                    hass,
+                    person,
+                    birth,
+                    today,
+                    slot_key,
+                    person_mobile_sent,
+                    kind="birthday",
+                    default_targets=default_targets,
                 )
                 if mobile_changed:
                     # mobile_sent_today was just updated for this slot - make
@@ -364,8 +373,14 @@ async def _async_check_and_notify(hass: HomeAssistant, entry: ConfigEntry) -> No
                     slot_key = notify_times[slot_index]
                     death_mobile_sent = mobile_sent_today.get(death_key, {})
                     persisted, mobile_changed, mobile_fully_ok = await _async_send_notification(
-                        hass, person, death_date, today, slot_key, death_mobile_sent,
-                        kind="death", default_targets=default_targets,
+                        hass,
+                        person,
+                        death_date,
+                        today,
+                        slot_key,
+                        death_mobile_sent,
+                        kind="death",
+                        default_targets=default_targets,
                     )
                     if mobile_changed:
                         mobile_sent_today[death_key] = death_mobile_sent
@@ -397,13 +412,15 @@ async def _async_check_and_notify(hass: HomeAssistant, entry: ConfigEntry) -> No
                 for trigger_date, announce_key, announce_kind in announce_jobs:
                     announce_sent = notified.get(announce_key, {})
                     due_announce = due_slots(
-                        trigger_date, today, now.hour, now.minute,
-                        [announce_time], announce_sent,
+                        trigger_date,
+                        today,
+                        now.hour,
+                        now.minute,
+                        [announce_time],
+                        announce_sent,
                     )
                     if due_announce:
-                        message = announcement_message(
-                            person, announce_kind, trigger_date, today
-                        )
+                        message = announcement_message(person, announce_kind, trigger_date, today)
                         await _async_send_announcement(hass, person, message)
                         # Always marked as done today, success or not - see
                         # the comment above on why this is never retried.
@@ -416,23 +433,39 @@ async def _async_check_and_notify(hass: HomeAssistant, entry: ConfigEntry) -> No
             if default_announce_time and default_announce_targets:
                 default_jobs = []
                 if status == STATUS_ALIVE and default_announce_birthday:
-                    default_jobs.append((birth, f"{person_id}{NOTIFIED_KEY_DEFAULT_ANNOUNCE_SUFFIX}", "anniversary"))
+                    default_jobs.append(
+                        (birth, f"{person_id}{NOTIFIED_KEY_DEFAULT_ANNOUNCE_SUFFIX}", "anniversary")
+                    )
                 elif status == STATUS_DECEASED and default_announce_souvenir:
-                    default_jobs.append((birth, f"{person_id}{NOTIFIED_KEY_DEFAULT_ANNOUNCE_SUFFIX}", "anniversary"))
+                    default_jobs.append(
+                        (birth, f"{person_id}{NOTIFIED_KEY_DEFAULT_ANNOUNCE_SUFFIX}", "anniversary")
+                    )
                 if death_date is not None and default_announce_death:
-                    default_jobs.append((death_date, f"{person_id}{NOTIFIED_KEY_DEFAULT_ANNOUNCE_DEATH_SUFFIX}", "death"))
+                    default_jobs.append(
+                        (
+                            death_date,
+                            f"{person_id}{NOTIFIED_KEY_DEFAULT_ANNOUNCE_DEATH_SUFFIX}",
+                            "death",
+                        )
+                    )
                 for trigger_date, announce_key, announce_kind in default_jobs:
                     announce_sent = notified.get(announce_key, {})
                     due_announce = due_slots(
-                        trigger_date, today, now.hour, now.minute,
-                        [default_announce_time], announce_sent,
+                        trigger_date,
+                        today,
+                        now.hour,
+                        now.minute,
+                        [default_announce_time],
+                        announce_sent,
                     )
                     if due_announce:
-                        message = announcement_message(
-                            person, announce_kind, trigger_date, today
-                        )
+                        message = announcement_message(person, announce_kind, trigger_date, today)
                         await _async_speak(
-                            hass, default_announce_tts, default_announce_targets, message, volume=default_announce_volume
+                            hass,
+                            default_announce_tts,
+                            default_announce_targets,
+                            message,
+                            volume=default_announce_volume,
                         )
                         announce_sent[default_announce_time] = today_iso
                         notified[announce_key] = announce_sent
@@ -636,10 +669,9 @@ async def _async_speak(
                 err,
             )
         if previous_volume is not None:
-            hass.async_create_task(
-                _async_restore_volume(hass, player, previous_volume, message)
-            )
+            hass.async_create_task(_async_restore_volume(hass, player, previous_volume, message))
     return ok
+
 
 async def _async_send_announcement(hass, person, message: str) -> bool:
     """Speak message on every configured media_player via the configured
@@ -652,7 +684,11 @@ async def _async_send_announcement(hass, person, message: str) -> bool:
     media_players = [m for m in (person.get(CONF_ANNOUNCE_TARGETS) or []) if m]
     if not media_players:
         return False
-    return await _async_speak(hass, tts_entity, media_players, message, volume=person.get(CONF_ANNOUNCE_VOLUME))
+    return await _async_speak(
+        hass, tts_entity, media_players, message, volume=person.get(CONF_ANNOUNCE_VOLUME)
+    )
+
+
 async def _async_send_notification(
     hass,
     person,
@@ -786,7 +822,8 @@ async def _async_send_notification(
         _LOGGER.error("Anniversary Celebration: échec persistent_notification : %s", err)
 
     _LOGGER.info(
-        "Anniversary Celebration: notification [%s] envoyée pour %s (cibles=%s, toutes_ok=%s, persistante=%s)",
+        "Anniversary Celebration: notification [%s] envoyée pour %s "
+        "(cibles=%s, toutes_ok=%s, persistante=%s)",
         kind,
         full_name,
         "oui" if targets else "non",

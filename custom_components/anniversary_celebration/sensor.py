@@ -1,4 +1,5 @@
 """Sensor platform for Anniversary Celebration — one entity per person."""
+
 from __future__ import annotations
 
 from datetime import date
@@ -45,9 +46,7 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
     people = entry.options.get(CONF_PEOPLE, [])
-    async_add_entities(
-        [AnniversaryPersonSensor(hass, entry, person) for person in people]
-    )
+    async_add_entities([AnniversaryPersonSensor(hass, entry, person) for person in people])
 
 
 class AnniversaryPersonSensor(SensorEntity):
@@ -70,9 +69,7 @@ class AnniversaryPersonSensor(SensorEntity):
 
     async def async_added_to_hass(self) -> None:
         self.async_on_remove(
-            async_dispatcher_connect(
-                self.hass, SIGNAL_PEOPLE_UPDATED, self._handle_update
-            )
+            async_dispatcher_connect(self.hass, SIGNAL_PEOPLE_UPDATED, self._handle_update)
         )
 
     @callback
@@ -96,9 +93,7 @@ class AnniversaryPersonSensor(SensorEntity):
         birth = self._birth_date()
         today = dt_util.now().date()
         person_id = self._person[CONF_PERSON_ID]
-        notified = self.hass.data.get(DOMAIN, {}).get(self._entry.entry_id, {}).get(
-            "notified", {}
-        )
+        notified = self.hass.data.get(DOMAIN, {}).get(self._entry.entry_id, {}).get("notified", {})
         # Per-slot shape is {slot_index: iso_date}; a person is "notified
         # today" if any of their configured notification-time slots fired
         # today. A bare string value is the legacy pre-multi-time shape,

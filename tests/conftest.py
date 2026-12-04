@@ -5,6 +5,7 @@ loaded directly from its file path rather than through the
 custom_components package import, which would otherwise require a full
 Home Assistant install just to execute __init__.py.
 """
+
 from __future__ import annotations
 
 import importlib.util
