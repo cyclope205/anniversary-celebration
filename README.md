@@ -2,6 +2,8 @@
 
 🇬🇧 [English version](README.en.md)
 
+Intégration Home assistant : anniversaires des vivants et souvenirs des personnes décédées, avec des notifications fiables, à condition que home assistant soit en ligne et une carte qui se construit automatiquement.
+
 [![HACS: Default](https://img.shields.io/badge/HACS-Default-orange.svg)](https://github.com/hacs/integration)
 [![Release](https://img.shields.io/github/v/release/cyclope205/anniversary-celebration)](https://github.com/cyclope205/anniversary-celebration/releases)
 [![Build](https://github.com/cyclope205/anniversary-celebration/actions/workflows/validate.yml/badge.svg)](https://github.com/cyclope205/anniversary-celebration/actions/workflows/validate.yml)
