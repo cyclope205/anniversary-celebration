@@ -89,6 +89,12 @@ when a reminder device/service is configured for that person.
 The number of people displayed is freely configurable
 (`max_items`), and a visual editor lets you show or hide the
 Memories section without writing any YAML.
+- Read-only calendar `calendar.anniversary_celebration`: every birthday,
+in-memory birthday and death anniversary appears as an all-day event,
+computed from the people list (nothing is stored or written to another
+calendar: editing or removing a person updates the calendar). For an
+"X days before" reminder, use a Calendar trigger (event start) with a
+negative offset in an automation.
 
 ## Screenshots
 

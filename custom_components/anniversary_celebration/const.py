@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 DOMAIN = "anniversary_celebration"
-PLATFORMS = ["sensor"]
+PLATFORMS = ["sensor", "calendar"]
 
 ATTRIBUTION = "Data calculated by Anniversary Celebration"
 

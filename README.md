@@ -91,6 +91,13 @@ Intégration Home assistant : anniversaires des vivants et souvenirs des personn
   Le nombre de personnes affichées est librement configurable
   (`max_items`), et un éditeur visuel permet de masquer ou afficher la
   section Souvenirs sans écrire de YAML.
+- Calendrier `calendar.anniversary_celebration` (lecture seule) : chaque
+  anniversaire, souvenir et anniversaire de décès y apparaît comme un
+  événement « jour entier », calculé à partir de la liste des personnes
+  (rien n'est stocké ni écrit dans un autre calendrier : modifier ou
+  supprimer une personne met le calendrier à jour). Pour un rappel « X jours
+  avant », utiliser un déclencheur Calendrier (début de l'événement) avec un
+  décalage négatif dans une automatisation.
 
 ## Captures d'écran
 
