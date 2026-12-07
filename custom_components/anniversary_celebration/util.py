@@ -26,6 +26,12 @@ CONF_FIRST_NAME = "first_name"
 CONF_LAST_NAME = "last_name"
 CONF_STATUS = "status"
 STATUS_ALIVE = "alive"
+# Same convention, for calendar_occurrences() below (CONF_PERSON_ID,
+# CONF_BIRTH_DATE, CONF_DEATH_DATE, STATUS_DECEASED).
+CONF_PERSON_ID = "id"
+CONF_BIRTH_DATE = "birth_date"
+CONF_DEATH_DATE = "death_date"
+STATUS_DECEASED = "deceased"
 
 
 def parse_birth_date(value: str) -> date:
@@ -278,3 +284,81 @@ def announcement_message(person: dict, kind: str, trigger_date: date, today: dat
     if person.get(CONF_STATUS, STATUS_ALIVE) == STATUS_ALIVE:
         return f"{full_name} a {years} {_year_unit(years)} aujourd'hui !"
     return f"{full_name} aurait eu {years} {_year_unit(years)} aujourd'hui."
+
+
+def anniversary_in_year(base: date, year: int) -> date:
+    """Return the month/day of ``base`` in ``year`` (Feb 29 -> Mar 1).
+
+    Same Feb-29 rule as next_anniversary(), but for an arbitrary year
+    instead of "the next one from today".
+    """
+    try:
+        return base.replace(year=year)
+    except ValueError:
+        return date(year, 3, 1)
+
+
+def calendar_summary(person: dict, kind: str, years: int) -> str:
+    """Event title for the calendar entity, same wording family as the
+    notifications. kind is "death" for the death anniversary, anything
+    else (normally "birthday") for the birth-date anniversary."""
+    full_name = f"{person.get(CONF_FIRST_NAME, '')} {person.get(CONF_LAST_NAME, '') or ''}".strip()
+    unit = _year_unit(years)
+    if kind == "death":
+        return f"🕯️ Anniversaire du décès de {full_name} ({years} {unit})"
+    if person.get(CONF_STATUS, STATUS_ALIVE) == STATUS_ALIVE:
+        return f"🎂 {full_name} — {years} {unit}"
+    return f"🕯️ {full_name} aurait eu {years} {unit}"
+
+
+def calendar_occurrences(people: list[dict], start: date, end: date) -> list[dict]:
+    """Every anniversary falling on a day in [start, end] (both included).
+
+    Pure date math, nothing stored: the calendar entity calls this each
+    time Home Assistant asks for a time range, so a person added, edited
+    or removed is reflected immediately and nothing needs cleaning up.
+
+    One entry per occurrence: {"uid", "date", "kind", "years", "person",
+    "summary"}, sorted by date then summary. ``kind`` is "birthday" (also
+    used for the "souvenir" of a deceased person, exactly like the
+    notifications) or "death" (only for a deceased person with a valid
+    death date, same condition as the death-anniversary notification).
+    The birth year itself is not an anniversary and is skipped.
+    """
+    if end < start:
+        return []
+    found: list[dict] = []
+    for person in people:
+        person_id = person.get(CONF_PERSON_ID)
+        if not person_id:
+            continue
+        sources: list[tuple[str, date]] = []
+        try:
+            sources.append(("birthday", parse_birth_date(person[CONF_BIRTH_DATE])))
+        except (KeyError, ValueError, TypeError):
+            pass
+        death_raw = person.get(CONF_DEATH_DATE)
+        if person.get(CONF_STATUS, STATUS_ALIVE) == STATUS_DECEASED and death_raw:
+            try:
+                sources.append(("death", date.fromisoformat(death_raw)))
+            except (ValueError, TypeError):
+                pass
+        for kind, base in sources:
+            for year in range(start.year, end.year + 1):
+                if year <= base.year:
+                    continue
+                day = anniversary_in_year(base, year)
+                if start <= day <= end:
+                    years = year - base.year
+                    found.append(
+                        {
+                            "uid": f"{person_id}-{kind}-{year}",
+                            "date": day,
+                            "kind": kind,
+                            "years": years,
+                            "person": person,
+                            "summary": calendar_summary(person, kind, years),
+                        }
+                    )
+    found.sort(key=lambda o: (o["date"], o["summary"]))
+    return found
