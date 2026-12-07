@@ -207,6 +207,20 @@ actions:
       message: "In 3 days: {{ trigger.calendar_event.summary }}"
 ```
 
+Same principle for 7 days before, at 9 am: 168 h − 9 h = `-159:00:00`.
+
+```yaml
+triggers:
+  - trigger: calendar
+    entity_id: calendar.anniversary_celebration
+    event: start
+    offset: "-159:00:00"
+actions:
+  - action: notify.mobile_app_your_phone
+    data:
+      message: "In 7 days: {{ trigger.calendar_event.summary }}"
+```
+
 ## Card — configuration
 
 ```yaml
