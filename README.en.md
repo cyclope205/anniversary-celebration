@@ -185,6 +185,28 @@ options, **Default spoken announcement**, offers the same configuration
 (speakers, TTS engine, time, volume, checkboxes) at the integration level,
 on top of each person's own.
 
+### Calendar and reminder several days before
+
+The `calendar.anniversary_celebration` entity is read-only: it shows
+birthdays, in-memory birthdays and death anniversaries as all-day events
+(past and future years), without writing anything to another calendar. To
+be notified several days ahead, create an automation with a **Calendar**
+trigger (event start) and a negative offset. The event starts at
+midnight, so the offset must include the time of day you want (here 3 days
+before, at 9 am: 72 h − 9 h = `-63:00:00`).
+
+```yaml
+triggers:
+  - trigger: calendar
+    entity_id: calendar.anniversary_celebration
+    event: start
+    offset: "-63:00:00"
+actions:
+  - action: notify.mobile_app_your_phone
+    data:
+      message: "In 3 days: {{ trigger.calendar_event.summary }}"
+```
+
 ## Card — configuration
 
 ```yaml

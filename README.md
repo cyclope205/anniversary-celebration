@@ -192,6 +192,29 @@ l'intégration, **Annonce vocale par défaut**, propose la même
 configuration (haut-parleurs, moteur TTS, horaire, volume, cases à cocher)
 au niveau de l'intégration, en plus de celle de chaque personne.
 
+### Calendrier et rappel plusieurs jours avant
+
+L'entité `calendar.anniversary_celebration` est en lecture seule : elle
+affiche les anniversaires, souvenirs et anniversaires de décès comme des
+évènements « jour entier » (années passées et à venir), sans rien écrire
+dans un autre calendrier. Pour être prévenu plusieurs jours avant, créez
+une automatisation avec un déclencheur **Calendrier** (début de
+l'évènement) et un décalage négatif. L'évènement commence à minuit : le
+décalage doit donc inclure l'heure voulue (ici 3 jours avant, à 9 h :
+72 h − 9 h = `-63:00:00`).
+
+```yaml
+triggers:
+  - trigger: calendar
+    entity_id: calendar.anniversary_celebration
+    event: start
+    offset: "-63:00:00"
+actions:
+  - action: notify.mobile_app_votre_telephone
+    data:
+      message: "Dans 3 jours : {{ trigger.calendar_event.summary }}"
+```
+
 ## Carte — configuration
 
 ```yaml
