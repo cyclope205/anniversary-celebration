@@ -43,7 +43,7 @@ En remerciement, votre nom apparaîtra (de façon anonymisée) dans la section �
 
 ---
 
-Intégration Home assistant : anniversaires des vivants et souvenirs des personnes décédées, avec des notifications fiables, à condition que home assistant soit en ligne et une carte qui se construit automatiquement.
+Intégration Home Assistant : anniversaires des vivants et souvenirs des personnes décédées, avec une carte qui se construit automatiquement et des notifications fiables, à condition que Home Assistant soit en ligne.
 
 ## Sommaire
 
