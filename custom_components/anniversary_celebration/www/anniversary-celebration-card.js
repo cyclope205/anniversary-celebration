@@ -26,6 +26,20 @@ function escapeHtml(value) {
   }[c]));
 }
 
+function ageAtDeathLabel(birthIso, deathIso) {
+  // Age reached on the day of death ("89 ans", or "4 mois" under 1 year).
+  // Returns undefined if a date is missing, invalid or inconsistent.
+  const re = /^(\d{4})-(\d{2})-(\d{2})/;
+  const b = re.exec(birthIso || "");
+  const d = re.exec(deathIso || "");
+  if (!b || !d) return undefined;
+  let months = (d[1] - b[1]) * 12 + (d[2] - b[2]);
+  if (Number(d[3]) < Number(b[3])) months -= 1;
+  if (months < 0) return undefined;
+  const years = Math.floor(months / 12);
+  return years === 0 ? `${months} mois` : `${years} ${yearsUnit(years)}`;
+}
+
 function formatDeathDate(iso) { if (!iso) return ""; const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso); if (!m) return ""; const year = Number(m[1]); const month = Number(m[2]) - 1; const day = Number(m[3]); if (month < 0 || month > 11 || day < 1 || day > 31) return ""; return `décédé(e) le ${String(day).padStart(2, "0")} ${MONTHS_FR[month]} ${year}`; } function formatDob(iso) {
   if (!iso) return "";
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
@@ -172,6 +186,8 @@ class AnniversaryCelebrationCard extends HTMLElement {
         : ageNow !== undefined
         ? `${ageNow} ${yearsUnit(ageNow)}`
         : undefined;
+    const ageAtDeath = kind === "deceased" ? ageAtDeathLabel(a.date, a.death_date) : undefined;
+    const ageLabel = ageAtDeath !== undefined ? `décédé(e) à ${ageAtDeath}` : ageNowLabel;
     const today = Number(stateObj.state) <= 0;
     const verb = kind === "deceased" ? "aurait" : "aura";
     const icon = kind === "deceased" ? "mdi:candle" : "mdi:cake-variant";
@@ -179,7 +195,7 @@ class AnniversaryCelebrationCard extends HTMLElement {
     return `
       <div class="ac-row ${kind}${today ? " today" : ""}">
         <ha-icon class="ac-icon" icon="${icon}"></ha-icon>
-        <div class="ac-name">${name}${ageNowLabel !== undefined ? ` · ${escapeHtml(String(ageNowLabel))}` : ""}${bell}</div>
+        <div class="ac-name">${name}${ageLabel !== undefined ? ` · ${escapeHtml(String(ageLabel))}` : ""}${bell}</div>
         <div class="ac-label">${verb} ${escapeHtml(String(ageNext))} ${yearsUnit(ageNext)} au prochain anniversaire</div>
         <div class="ac-dob">${formatDob(a.date)}${kind === "deceased" && a.death_date ? ` · ${formatDeathDate(a.death_date)}` : ""}</div>
         <div class="ac-badge">${countdownLabel(stateObj.state)}</div>
