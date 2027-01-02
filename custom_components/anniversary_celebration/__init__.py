@@ -60,6 +60,7 @@ from .util import (
     _year_unit,
     announcement_message,
     current_age,
+    death_anniversary_message,
     due_slots,
     merge_notify_targets,
     normalize_notify_targets,
@@ -733,10 +734,8 @@ async def _async_send_notification(
     age = current_age(birth, today)
     if kind == "death":
         title = "🕯️ Anniversaire de décès"
-        message = (
-            f"Aujourd'hui est l'anniversaire du décès de {full_name}, "
-            f"décédé(e) depuis {age} {_year_unit(age)}."
-        )
+        # For this kind, ``birth`` holds the death date (the trigger date).
+        message = death_anniversary_message(person, birth, today)
     elif person.get(CONF_STATUS, STATUS_ALIVE) == STATUS_ALIVE:
         title = "🎂🎉 Joyeux anniversaire !"
         message = f"{full_name} a {age} {_year_unit(age)} aujourd'hui !"

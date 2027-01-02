@@ -238,7 +238,27 @@ def test_announcement_message_death_anniversary(util):
     person = {"first_name": "Jean", "last_name": "Dupont", "status": "deceased"}
     message = util.announcement_message(person, "death", date(2020, 11, 12), date(2026, 11, 12))
     assert message == (
-        "Aujourd'hui est l'anniversaire du décès de Jean Dupont, décédé(e) depuis 6 ans."
+        "Aujourd'hui est l'anniversaire du décès de Jean Dupont, décédé(e) il y a 6 ans."
+    )
+
+
+@pytest.mark.parametrize(
+    ("birth_date", "ending"),
+    [
+        ("1951-11-12", " à l'âge de 69 ans."),
+        ("1951-11-13", " à l'âge de 68 ans."),
+        ("2019-11-12", " à l'âge de 1 an."),
+        ("2020-07-01", " à l'âge de 4 mois."),
+        ("2021-01-01", "."),
+        ("", "."),
+        (None, "."),
+    ],
+)
+def test_death_message_age_at_death(util, birth_date, ending):
+    person = {"first_name": "Jean", "last_name": "Dupont", "birth_date": birth_date}
+    message = util.death_anniversary_message(person, date(2020, 11, 12), date(2026, 11, 12))
+    assert message == (
+        f"Aujourd'hui est l'anniversaire du décès de Jean Dupont, décédé(e) il y a 6 ans{ending}"
     )
 
 

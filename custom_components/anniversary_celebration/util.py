@@ -265,6 +265,32 @@ def merge_notify_targets(person_targets: list[str], default_targets: list[str] |
     return list(dict.fromkeys(t for t in merged if t))
 
 
+def death_anniversary_message(person: dict, death: date, today: date) -> str:
+    """Death-anniversary sentence, shared by the notification and the
+    spoken announcement so both always say the same thing.
+
+    The age at death ("à l'âge de 68 ans", in months under 1 year) follows
+    the card's ageAtDeathLabel(); it is left out when the birth date is
+    missing, unreadable or later than the death date.
+    """
+    full_name = f"{person.get(CONF_FIRST_NAME, '')} {person.get(CONF_LAST_NAME, '') or ''}".strip()
+    years = current_age(death, today)
+    message = (
+        f"Aujourd'hui est l'anniversaire du décès de {full_name}, "
+        f"décédé(e) il y a {years} {_year_unit(years)}"
+    )
+    try:
+        birth = parse_birth_date(person[CONF_BIRTH_DATE])
+    except (KeyError, TypeError, ValueError):
+        return f"{message}."
+    if birth > death:
+        return f"{message}."
+    age = current_age(birth, death)
+    if age == 0:
+        return f"{message} à l'âge de {current_age_months(birth, death)} mois."
+    return f"{message} à l'âge de {age} {_year_unit(age)}."
+
+
 def announcement_message(person: dict, kind: str, trigger_date: date, today: date) -> str:
     """Build the spoken-announcement text for _async_send_announcement.
 
@@ -274,13 +300,10 @@ def announcement_message(person: dict, kind: str, trigger_date: date, today: dat
     kind is "death" for the death-anniversary trigger, anything else
     (normally "anniversary") for the birthday/"souvenir" trigger.
     """
+    if kind == "death":
+        return death_anniversary_message(person, trigger_date, today)
     full_name = f"{person.get(CONF_FIRST_NAME, '')} {person.get(CONF_LAST_NAME, '') or ''}".strip()
     years = current_age(trigger_date, today)
-    if kind == "death":
-        return (
-            f"Aujourd'hui est l'anniversaire du décès de {full_name}, "
-            f"décédé(e) depuis {years} {_year_unit(years)}."
-        )
     if person.get(CONF_STATUS, STATUS_ALIVE) == STATUS_ALIVE:
         return f"{full_name} a {years} {_year_unit(years)} aujourd'hui !"
     return f"{full_name} aurait eu {years} {_year_unit(years)} aujourd'hui."
