@@ -91,7 +91,9 @@ Intégration Home Assistant : anniversaires des vivants et souvenirs des personn
   quand un appareil/service de rappel est configuré pour cette personne.
   Le nombre de personnes affichées est librement configurable
   (`max_items`), et un éditeur visuel permet de masquer ou afficher la
-  section Souvenirs sans écrire de YAML.
+  section Souvenirs sans écrire de YAML. Dans les Souvenirs, si une date de
+  décès est renseignée, la carte affiche aussi cette date et l'âge de la
+  personne à son décès (« décédé(e) à 68 ans »).
 - Calendrier `calendar.anniversary_celebration` (lecture seule) : chaque
   anniversaire, souvenir et anniversaire de décès y apparaît comme un
   événement « jour entier », calculé à partir de la liste des personnes
