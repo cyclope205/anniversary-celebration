@@ -89,7 +89,9 @@ addition), sorted by proximity, with a 🔔 next to the name
 when a reminder device/service is configured for that person.
 The number of people displayed is freely configurable
 (`max_items`), and a visual editor lets you show or hide the
-Memories section without writing any YAML.
+Memories section without writing any YAML. In the Memories section, when a
+date of death is set, the card also shows that date and the person's age at
+death (displayed in French, e.g. “décédé(e) à 68 ans”).
 - Read-only calendar `calendar.anniversary_celebration`: every birthday,
 in-memory birthday and death anniversary appears as an all-day event,
 computed from the people list (nothing is stored or written to another
