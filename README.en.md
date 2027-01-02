@@ -73,7 +73,8 @@ wherever an age in years is shown or spoken.
 memory" message instead of the living one).
 - Independent reminder for the death anniversary (if a death date is set):
 a separate trigger from the birthday one, with its own anti-duplicate
-tracking.
+tracking. The notification and the spoken announcement give the person's age
+at death (when the dates allow it).
 - Integration-level default notification targets (options menu), added
 automatically on top of each person's own targets — handy for notifying a
 shared device without configuring it on every person.
