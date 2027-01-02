@@ -74,7 +74,8 @@ Intégration Home Assistant : anniversaires des vivants et souvenirs des personn
   mémoire » différent de celui des vivants).
 - Rappel indépendant pour l'anniversaire de décès (si une date de décès est
   renseignée) : déclencheur séparé de l'anniversaire de naissance, avec son
-  propre suivi anti-doublon.
+  propre suivi anti-doublon. La notification et l'annonce vocale indiquent
+  l'âge de la personne à son décès (si les dates le permettent).
 - Cibles de notification par défaut, au niveau de l'intégration (menu des
   options), ajoutées automatiquement à celles de chaque personne — pratique
   pour notifier un appareil commun sans le configurer sur chaque fiche.
